@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VIP Grid Layout - LocalStorage</title>
+    <style>
+      /* --- CẤU HÌNH GIAO DIỆN --- */
+      :root {
+        --bg-color: #0f0f13;
+        --card-bg: #1e1e24;
+        --text-color: #e0e0e0;
+        --highlight-color: #00ff88;
+        --delete-color: #ff4757; /* Màu nút xóa */
+        --glow-shadow: 0 0 15px rgba(0, 255, 136, 0.6);
+        --input-bg: rgba(255, 255, 255, 0.05);
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 40px 20px;
+      }
+
+      /* --- CONTROL PANEL --- */
+      .control-panel {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 30px;
+        background: var(--input-bg);
+        padding: 15px 25px;
+        border-radius: 50px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.5);
+        width: 100%;
+        max-width: 900px;
+        backdrop-filter: blur(10px);
+        align-items: center;
+      }
+
+      .input-vip {
+        flex: 1;
+        background: transparent;
+        border: none;
+        border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+        color: #fff;
+        padding: 10px;
+        font-size: 1rem;
+        outline: none;
+        transition: 0.3s;
+      }
+
+      .input-vip:focus {
+        border-bottom-color: var(--highlight-color);
+      }
+
+      .btn {
+        border: none;
+        padding: 10px 25px;
+        border-radius: 30px;
+        font-weight: 800;
+        cursor: pointer;
+        text-transform: uppercase;
+        transition: 0.3s;
+      }
+
+      .btn-add {
+        background-color: var(--highlight-color);
+        color: #000;
+        box-shadow: 0 0 10px rgba(0, 255, 136, 0.3);
+      }
+      .btn-add:hover {
+        transform: scale(1.05);
+        box-shadow: var(--glow-shadow);
+      }
+
+      .btn-reset {
+        background-color: transparent;
+        color: var(--delete-color);
+        border: 1px solid var(--delete-color);
+        font-size: 0.8rem;
+      }
+      .btn-reset:hover {
+        background-color: var(--delete-color);
+        color: #fff;
+      }
+
+      /* --- GRID CONTAINER --- */
+      .grid-container {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr); /* 6 CỘT */
+        gap: 15px;
+        width: 100%;
+        max-width: 1200px;
+      }
+
+      /* --- CELL ITEM --- */
+      .grid-item {
+        background-color: var(--card-bg);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 12px;
+        height: 100px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        user-select: none;
+        position: relative;
+      }
+
+      /* Nút xóa nhỏ trên mỗi ô (ẩn đi, hiện khi hover) */
+      .delete-item-btn {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        width: 20px;
+        height: 20px;
+        background: #ff4757;
+        border-radius: 50%;
+        display: none; /* Ẩn mặc định */
+        justify-content: center;
+        align-items: center;
+        font-size: 12px;
+        color: white;
+        font-weight: bold;
+        z-index: 5;
+      }
+
+      .grid-item:hover .delete-item-btn {
+        display: flex;
+      } /* Hiện khi hover */
+      .delete-item-btn:hover {
+        transform: scale(1.2);
+      }
+
+      .grid-item span {
+        font-size: 1.1rem;
+        font-weight: 600;
+        pointer-events: none;
+      }
+      .grid-item small {
+        font-size: 0.8rem;
+        opacity: 0.6;
+        margin-top: 5px;
+        pointer-events: none;
+      }
+
+      .grid-item:hover {
+        transform: translateY(-5px) scale(1.02);
+        border-color: rgba(255, 255, 255, 0.3);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+      }
+
+      /* ACTIVE STATE */
+      .grid-item.active {
+        background-color: var(--highlight-color);
+        color: #000;
+        border-color: var(--highlight-color);
+        box-shadow: var(--glow-shadow);
+        transform: scale(1.05);
+      }
+
+      /* Responsive */
+      @media (max-width: 900px) {
+        .grid-container {
+          grid-template-columns: repeat(4, 1fr);
+        }
+      }
+      @media (max-width: 600px) {
+        .grid-container {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .control-panel {
+          flex-direction: column;
+          border-radius: 20px;
+        }
+        .btn {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="control-panel">
+      <input
+        type="text"
+        id="txtName"
+        class="input-vip"
+        placeholder="Nhập tên..."
+      />
+      <input
+        type="text"
+        id="txtInfo"
+        class="input-vip"
+        placeholder="Thông tin..."
+      />
+      <button class="btn btn-add" onclick="addNewData()">Thêm Mới</button>
+      <button class="btn btn-reset" onclick="resetAll()">Reset Gốc</button>
+    </div>
+
+    <div class="grid-container" id="chessboard"></div>
+
+    <script>
+      const container = document.getElementById("chessboard");
+      const txtName = document.getElementById("txtName");
+      const txtInfo = document.getElementById("txtInfo");
+      const STORAGE_KEY = "vip_grid_data_v1";
+
+      // Biến lưu trữ dữ liệu
+      let dataList = [];
+
+      // 1. HÀM LOAD DỮ LIỆU TỪ STORAGE
+      function loadData() {
+        const savedData = localStorage.getItem(STORAGE_KEY);
+
+        if (savedData) {
+          // Nếu có dữ liệu trong kho, lấy ra dùng
+          dataList = JSON.parse(savedData);
+        } else {
+          // Nếu chưa có (lần đầu vào), tạo dữ liệu mẫu
+          dataList = [
+            { id: 1, name: "Admin", info: "Root User", isActive: true }, // Mặc định Admin xanh
+            { id: 2, name: "Guest", info: "Visitor", isActive: false },
+          ];
+          saveData(); // Lưu mẫu vào luôn
+        }
+        renderGrid();
+      }
+
+      // 2. HÀM LƯU DỮ LIỆU VÀO STORAGE
+      function saveData() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(dataList));
+      }
+
+      // 3. HÀM VẼ GIAO DIỆN
+      function renderGrid() {
+        container.innerHTML = "";
+        dataList.forEach((item, index) => {
+          const cell = document.createElement("div");
+          cell.classList.add("grid-item");
+
+          // Kiểm tra xem dữ liệu có đang Active (màu xanh) không
+          if (item.isActive) {
+            cell.classList.add("active");
+          }
+
+          cell.innerHTML = `
+                    <span>${item.name}</span>
+                    <small>${item.info}</small>
+                    <div class="delete-item-btn" onclick="deleteItem(event, ${item.id})">x</div>
+                `;
+
+          // Sự kiện Click vào ô (để đổi màu)
+          cell.addEventListener("click", function (e) {
+            // Nếu click trúng nút xóa thì không đổi màu
+            if (e.target.classList.contains("delete-item-btn")) return;
+
+            this.classList.toggle("active");
+
+            // CẬP NHẬT DỮ LIỆU VÀ LƯU LẠI
+            item.isActive = this.classList.contains("active");
+            saveData();
+          });
+
+          container.appendChild(cell);
+        });
+      }
+
+      // 4. THÊM MỚI
+      function addNewData() {
+        const nameVal = txtName.value.trim();
+        const infoVal = txtInfo.value.trim();
+        if (!nameVal) {
+          alert("Nhập tên đi bạn ơi!");
+          return;
+        }
+
+        const newItem = {
+          id: Date.now(),
+          name: nameVal,
+          info: infoVal || "New Item",
+          isActive: false, // Mặc định mới thêm thì không xanh
+        };
+
+        dataList.push(newItem);
+        saveData(); // Lưu ngay
+        renderGrid(); // Vẽ lại
+
+        txtName.value = "";
+        txtInfo.value = "";
+        txtName.focus();
+      }
+
+      // 5. XÓA 1 MỤC (Tính năng thêm)
+      function deleteItem(event, id) {
+        event.stopPropagation(); // Chặn sự kiện click lan ra ô cha
+        if (confirm("Xóa nha?")) {
+          dataList = dataList.filter((item) => item.id !== id);
+          saveData();
+          renderGrid();
+        }
+      }
+
+      // 6. RESET TOÀN BỘ (Xóa sạch dữ liệu)
+      function resetAll() {
+        if (confirm("Bạn có chắc muốn xóa sạch dữ liệu và quay về mặc định?")) {
+          localStorage.removeItem(STORAGE_KEY);
+          location.reload(); // Load lại trang
+        }
+      }
+
+      // Enter để thêm
+      txtName.addEventListener("keypress", (e) => {
+        if (e.key === "Enter") addNewData();
+      });
+
+      // Khởi chạy
+      loadData();
+    </script>
+  </body>
+</html>
